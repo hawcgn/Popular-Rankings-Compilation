@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A股人气榜多源汇总 · 黑曜石行情看板</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ashare_hot_theme_v1');
+        document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'obsidian';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'obsidian';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-accent" aria-hidden="true"></span>
+          <div class="brand-text">
+            <h1 class="brand-title">A股人气榜多源汇总</h1>
+            <p class="brand-sub">同花顺 · 东方财富 · 开盘啦 · 通达信 · 淘股吧 · 财联社 · 雪球</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="themeToggleBtn" class="btn-header btn-theme" type="button" title="切换黑曜石 / 月光石主题">
+            <span id="themeIcon" class="btn-icon theme-svg-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="obsBodyInit" x1="3" y1="2" x2="17" y2="18" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#e9d5ff"/>
+                    <stop offset="45%" stop-color="#9333ea"/>
+                    <stop offset="100%" stop-color="#2e1065"/>
+                  </linearGradient>
+                  <linearGradient id="obsHighlightInit" x1="10" y1="1.5" x2="6" y2="11" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+                    <stop offset="100%" stop-color="#c084fc" stop-opacity="0.1"/>
+                  </linearGradient>
+                </defs>
+                <polygon points="10,1.5 16.5,5.5 17.5,12.5 10,18.5 2.5,12.5 3.5,5.5" fill="url(#obsBodyInit)" stroke="#c084fc" stroke-width="1" stroke-linejoin="round"/>
+                <polygon points="10,1.5 10,10 3.5,5.5" fill="url(#obsHighlightInit)"/>
+                <polygon points="10,1.5 16.5,5.5 13,10 10,10" fill="#a855f7" fill-opacity="0.45"/>
+                <polygon points="10,10 17.5,12.5 10,18.5" fill="#1e1b4b" fill-opacity="0.48"/>
+                <path d="M10 1.5V18.5M3.5 5.5L10 10L16.5 5.5M2.5 12.5L10 10L17.5 12.5" stroke="#e9d5ff" stroke-opacity="0.45" stroke-width="0.75" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span id="themeLabel">黑曜石</span>
+          </button>
+
+          <button id="weightToggleBtn" class="btn-header btn-weight" type="button" aria-expanded="false" aria-controls="weightPanel">
+            <span class="btn-icon" aria-hidden="true">⚖</span>
+            <span>榜单权重</span>
+            <span id="weightPresetBadge" class="badge-pill">短线均衡</span>
+          </button>
+
+          <button id="refreshBtn" class="btn-header" type="button" title="强制重新抓取各站点最新数据">
+            <span id="refreshIcon" class="btn-icon" aria-hidden="true">↻</span>
+            <span>刷新</span>
+          </button>
+
+          <button id="autoBtn" class="btn-auto active" type="button" title="点击开启或暂停每 5 分钟自动刷新">
+            <span id="autoDot" class="auto-dot"></span>
+            <span id="autoText">自动刷新 · 05:00</span>
+          </button>
+
+          <div id="snapInfo" class="snap-info" tabindex="0">
+            <span id="snapText">正在拉取实时数据…</span>
+            <span id="snapMeta" class="snap-meta"></span>
+            <div id="sourceHealthTip" class="health-tip" role="tooltip"></div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tab-nav" role="tablist" aria-label="视图切换">
+        <button class="tab-btn active" data-tab="composite" role="tab" aria-selected="true" type="button">综合热度榜</button>
+        <button class="tab-btn" data-tab="resonance" role="tab" aria-selected="false" type="button">多榜共振</button>
+        <button class="tab-btn" data-tab="divergence" role="tab" aria-selected="false" type="button">榜单分歧</button>
+        <button class="tab-btn" data-tab="concepts" role="tab" aria-selected="false" type="button">概念板块</button>
+        <button class="tab-btn" data-tab="subboards" role="tab" aria-selected="false" type="button">分榜明细</button>
+        <button class="tab-btn" data-tab="guide" role="tab" aria-selected="false" type="button">说明</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <!-- Inline collapsible weight configuration panel -->
+    <section id="weightPanel" class="weight-panel hidden" aria-label="榜单权重配置">
+      <div class="weight-panel-top">
+        <div class="preset-group">
+          <span class="panel-label">权重预设：</span>
+          <div id="presetList" class="preset-list"></div>
+        </div>
+        <div class="weight-panel-tools">
+          <span id="weightSumHint" class="weight-sum-hint">总权重 100</span>
+          <button id="normalizeWeightsBtn" class="btn-tool" type="button">归一化为 100</button>
+          <button id="resetWeightsBtn" class="btn-tool" type="button">恢复默认</button>
+          <button id="closeWeightsBtn" class="btn-tool btn-tool-close" type="button" aria-label="收起权重面板">收起</button>
+        </div>
+      </div>
+      <div id="weightFallbackNotice" class="fallback-notice hidden">
+        当前所有已启用榜单权重均为 0，系统已临时按等权计算；请调高至少一个榜单权重。
+      </div>
+      <div id="weightGrid" class="weight-grid"></div>
+    </section>
+
+    <!-- Persistent 7-card KPI summary strip -->
+    <section id="kpiStrip" class="kpi-strip" aria-label="市场热度总览">
+      <article class="kpi-card">
+        <div class="kpi-label">覆盖标的</div>
+        <div id="kpiTotal" class="kpi-value">--</div>
+        <div id="kpiTotalSub" class="kpi-sub">加载中…</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">涨停家数</div>
+        <div id="kpiLimitUp" class="kpi-value color-up">--</div>
+        <div class="kpi-sub">按板块规则判定</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">跌停家数</div>
+        <div id="kpiLimitDown" class="kpi-value color-down">--</div>
+        <div class="kpi-sub">按板块规则判定</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">上涨 / 下跌</div>
+        <div id="kpiBreadth" class="kpi-value">-- / --</div>
+        <div id="kpiFlat" class="kpi-sub">平盘 -- 只</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">平均涨幅</div>
+        <div id="kpiAvgPct" class="kpi-value">--</div>
+        <div class="kpi-sub">全池均值</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">全榜覆盖</div>
+        <div id="kpiFullCov" class="kpi-value">--</div>
+        <div id="kpiFullCovSub" class="kpi-sub">有效榜全部上榜</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">多榜共振</div>
+        <div id="kpiResonance" class="kpi-value">--</div>
+        <div id="kpiResonanceSub" class="kpi-sub">≥3 个有效榜单</div>
+      </article>
+    </section>
+
+    <!-- Persistent filter & action bar -->
+    <section id="toolbar" class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="searchInput" type="search" placeholder="搜索代码 / 名称 / 概念…" autocomplete="off" />
+          <button id="searchClearBtn" class="search-clear hidden" type="button" aria-label="清除搜索">×</button>
+        </div>
+
+        <div id="quickFilterGroup" class="quick-filters" role="group" aria-label="快捷筛选">
+          <button class="pill-btn active" data-filter="all" type="button">全部</button>
+          <button class="pill-btn" data-filter="limitUp" type="button">涨停</button>
+          <button class="pill-btn" data-filter="up" type="button">上涨</button>
+          <button class="pill-btn" data-filter="down" type="button">下跌</button>
+          <button class="pill-btn" data-filter="resonance" type="button">多榜共振</button>
+          <button class="pill-btn" data-filter="soloHot" type="button" title="仅上 1 个有效榜但涨幅 ≥ 5%，疑似刚启动异动">冷榜异动</button>
+        </div>
+
+        <button id="exportCsvBtn" class="btn-export" type="button">导出 CSV</button>
+      </div>
+
+      <div class="toolbar-right">
+        <span id="conceptFilterChip" class="concept-chip hidden"></span>
+        <span id="viewCaption" class="view-caption">加载中…</span>
+      </div>
+    </section>
+
+    <!-- Sub-view specific controls -->
+    <section id="resonanceControls" class="sub-controls hidden" aria-label="共振阈值筛选"></section>
+    <section id="subBoardControls" class="sub-controls hidden" aria-label="分榜切换"></section>
+
+    <!-- Main workspace view -->
+    <section id="mainContent" class="table-shell">
+      <div class="loading-state">正在连接同花顺、东方财富、通达信、财联社、雪球实时接口…</div>
+    </section>
+  </main>
+
+  <!-- THS-Inspired Stock Quote & Chart Terminal Modal -->
+  <div id="stockModal" class="stock-modal hidden" role="dialog" aria-modal="true" aria-labelledby="smStockName">
+    <div class="stock-modal-backdrop" data-close-modal="1"></div>
+    <div class="stock-modal-dialog">
+      <header class="sm-header">
+        <div class="sm-identity">
+          <div class="sm-title-row">
+            <h2 id="smStockName" class="sm-name">--</h2>
+            <span id="smStockCode" class="sm-code">--</span>
+            <span id="smRankBadge" class="sm-rank-badge hidden"></span>
+            <span id="smIndustryBadge" class="sm-ind-badge hidden"></span>
+          </div>
+          <div class="sm-price-row">
+            <span id="smPrice" class="sm-price">--</span>
+            <span id="smChange" class="sm-change">--</span>
+            <span id="smPct" class="sm-pct">--</span>
+            <span id="smQuoteTime" class="sm-time"></span>
+          </div>
+        </div>
+
+        <div id="smStatsGrid" class="sm-stats-grid"></div>
+
+        <div class="sm-header-actions">
+          <button id="smRefreshBtn" class="sm-action-btn" type="button" title="刷新实时行情与图表">↻ 刷新</button>
+          <a id="smThsLink" class="sm-action-btn sm-action-primary" href="#" target="_blank" rel="noopener noreferrer">同花顺原页 ↗</a>
+          <button id="smCloseBtn" class="sm-close-btn" type="button" data-close-modal="1" aria-label="关闭个股详情">✕</button>
+        </div>
+      </header>
+
+      <div class="sm-body">
+        <div class="sm-chart-col">
+          <div class="sm-chart-toolbar">
+            <div id="smPeriodTabs" class="sm-period-tabs" role="tablist" aria-label="K线周期">
+              <button type="button" class="sm-period-btn active" data-period="1d">分时</button>
+              <button type="button" class="sm-period-btn" data-period="5d">五日</button>
+              <button type="button" class="sm-period-btn" data-period="day">日K</button>
+              <button type="button" class="sm-period-btn" data-period="week">周K</button>
+              <button type="button" class="sm-period-btn" data-period="month">月K</button>
+              <button type="button" class="sm-period-btn" data-period="60m">60分</button>
+              <button type="button" class="sm-period-btn" data-period="30m">30分</button>
+              <button type="button" class="sm-period-btn" data-period="15m">15分</button>
+              <button type="button" class="sm-period-btn" data-period="5m">5分</button>
+            </div>
+
+            <div id="smIndicatorBar" class="sm-indicator-bar hidden">
+              <span class="sm-ind-grp">
+                <button type="button" class="sm-ind-btn active" data-main-ind="MA">MA</button>
+                <button type="button" class="sm-ind-btn" data-main-ind="BOLL">BOLL</button>
+                <button type="button" class="sm-ind-btn" data-main-ind="NONE">关</button>
+              </span>
+              <span class="sm-ind-sep"></span>
+              <span class="sm-ind-grp">
+                <button type="button" class="sm-ind-btn active" data-sub-ind="VOL">VOL</button>
+                <button type="button" class="sm-ind-btn" data-sub-ind="MACD">MACD</button>
+                <button type="button" class="sm-ind-btn" data-sub-ind="KDJ">KDJ</button>
+              </span>
+            </div>
+          </div>
+
+          <div id="chartReadout" class="sm-readout">加载中…</div>
+
+          <div class="sm-canvas-wrap">
+            <canvas id="stockChartCanvas"></canvas>
+            <div id="smChartLoading" class="sm-chart-loading hidden">图表加载中…</div>
+          </div>
+
+          <div class="sm-chart-foot">
+            <span id="smChartHint">悬停查看十字光标与明细</span>
+            <span id="smExtLinks" class="sm-ext-links"></span>
+          </div>
+        </div>
+
+        <aside class="sm-side-col">
+          <div class="sm-side-tabs" role="tablist" aria-label="右侧详情栏">
+            <button type="button" class="sm-side-tab active" data-side-tab="orderbook">盘口</button>
+            <button type="button" class="sm-side-tab" data-side-tab="flow">资金</button>
+            <button type="button" class="sm-side-tab" data-side-tab="boards">多榜</button>
+          </div>
+          <div id="smSideContent" class="sm-side-content"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Dark Hover Popover -->
+  <div id="stockPopover" class="stock-popover hidden" role="dialog" aria-label="各榜单细分排名"></div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

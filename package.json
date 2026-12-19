@@ -1,0 +1,15 @@
+{
+  "name": "ashare-hot-rank-hub",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "A股人气榜多源汇总（同花顺、东方财富、通达信、财联社、雪球）实时看板，支持自定义榜单权重、悬停细分排名及一键跳转分榜",
+  "scripts": {
+    "start": "node server.mjs",
+    "fetch": "node src/fetch-snapshot.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
