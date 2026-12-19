@@ -2,6 +2,21 @@
 
 参考多源人气榜汇总看板实现，并强化了实时直抓、自定义榜单权重实时重算、悬停细分排名卡片与一键跳转分榜/原站体验。零外部 npm 依赖，直接使用 Node.js 内置能力运行。
 
+## 功能截图
+
+- 功能概览
+
+  <img width="3750" height="1984" alt="PixPin_2026-12-19_19-42-15" src="https://github.com/user-attachments/assets/e6c8ad67-ca0c-4588-9e8f-8b592bce7555" />
+
+- 个股详情
+
+  <img width="3764" height="1986" alt="PixPin_2026-12-19_19-54-21" src="https://github.com/user-attachments/assets/49f889c7-8733-4a11-84cc-453cddacef7f" />
+
+- 自定义权重
+
+  <img width="2800" height="1047" alt="PixPin_2026-12-19_19-50-47" src="https://github.com/user-attachments/assets/a9d83f05-bdd0-4cdd-8bf0-116a38e27f6f" />
+
+
 ## 功能亮点
 
 - **七大平台实时聚合（9 大人气榜 + 同花顺概念热度榜）**：
