@@ -67,6 +67,10 @@ npm test
 $env:PORT=8080; npm start
 ```
 
+## 致谢
+
+感谢 [LINUX DO](https://linux.do) 社区，本项目已在社区开源推广板块分享，欢迎佬友反馈与建议。
+
 ## Star History
 
 <a href="https://www.star-history.com/?repos=hawcgn%2Fpopular-rankings-compilation&type=date&legend=top-left">
